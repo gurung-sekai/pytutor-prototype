@@ -490,6 +490,9 @@ kbd { font-size: var(--fs-xs); padding: 1px 4px; border-radius: 3px; border: 1px
 
 @media (max-width: 720px) {
   .mode-switch > span:first-child, .kbd-hint, .crumbs, .nav-btn span { display: none; }
+  .topbar, .topbar__left, .topbar__right { gap: var(--sp-2); }
+  .topbar { padding: 0 var(--sp-2); }
+  .brand, .status-pill { font-size: 0; gap: 0; } /* keep the mark and the status dot */
   .verdicts, .compare { grid-template-columns: 1fr; }
   .verdict + .verdict { border-left: 0; border-top: 1px solid var(--line-light); }
 }

@@ -11,6 +11,8 @@ modes.
 
 ![Workspace after a completed attempt](docs/screenshots/result.png)
 
+Design notes for the current interface are in [docs/ui-redesign.md](docs/ui-redesign.md).
+
 ---
 
 ## Quick start
