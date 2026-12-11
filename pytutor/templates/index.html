@@ -42,10 +42,8 @@
     <section class="panel panel--instructions" id="panel-left" aria-labelledby="instructions-heading">
       <header class="panel__header">
         <h2 id="instructions-heading">Instructions</h2>
-        <span class="panel__meta" id="exercise-position"></span>
       </header>
       <div class="panel__body lesson">
-        <p class="overline"><span id="exercise-topic"></span><span aria-hidden="true"> · </span><span id="exercise-difficulty"></span></p>
         <h1 class="lesson__title" id="exercise-title"></h1>
 
         <div class="objective">
@@ -55,14 +53,14 @@
 
         <p class="lesson__intro" id="exercise-instructions"></p>
 
-        <h3 class="lesson__heading">Your steps</h3>
+        <h3 class="lesson__heading">Tasks</h3>
         <ol class="steps" id="steps">
-          <li id="step-predict"><strong>Predict the output.</strong> Read the program and type exactly what it would print.</li>
-          <li id="step-reason"><strong>Explain your reasoning.</strong> Describe how you worked it out, line by line.</li>
-          <li id="step-tutor"><strong>Talk it through.</strong> Answer one question from the tutor, then read your feedback.</li>
+          <li id="step-predict"><strong>Predict the output.</strong> Write exactly what the program prints, one line per line of output.</li>
+          <li id="step-reason"><strong>Explain your reasoning.</strong> Describe how you reached your answer, step by step.</li>
+          <li id="step-tutor"><strong>Answer the follow-up question.</strong> The tutor asks one question about your answer. Your feedback is shown after you reply.</li>
         </ol>
 
-        <p class="note">You won't see whether you were right until the tutor has finished. That's deliberate: your reasoning matters more than the answer.</p>
+        <p class="note">The correct output is shown with your feedback, after the tutor has reviewed your reasoning.</p>
       </div>
     </section>
 
@@ -74,12 +72,10 @@
       <header class="panel__header panel__header--tabs">
         <h2 id="exercise-heading" class="visually-hidden">Python exercise</h2>
         <span class="file-tab" aria-current="true">
-          <svg class="file-tab__icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h7l3 3v9H3z"/></svg>
           exercise.py
         </span>
         <span class="panel__meta panel__meta--end">
-          <svg class="lock" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>
-          Read-only · Python 3
+          Read-only
         </span>
       </header>
 
@@ -89,13 +85,12 @@
       </div>
 
       <form class="dock" id="answer-form" novalidate>
-        <div class="dock__header"><h3>Your prediction</h3></div>
+        <div class="dock__header"><h3>Your answer</h3></div>
         <div class="dock__body">
           <label class="terminal" for="predicted-output">
-            <span class="terminal__bar">Terminal <span class="terminal__sub">predicted output</span></span>
+            <span class="terminal__bar">Predicted output</span>
             <span class="terminal__prompt" aria-hidden="true">$ python exercise.py <span class="terminal__state" id="terminal-state"></span></span>
-            <span class="visually-hidden">Predicted output</span>
-            <textarea id="predicted-output" name="predicted_output" rows="4" maxlength="500"
+                        <textarea id="predicted-output" name="predicted_output" rows="4" maxlength="500"
                       spellcheck="false" autocomplete="off" required
                       placeholder="Type exactly what the program prints…"></textarea>
             <span class="terminal__actual" id="terminal-actual" hidden>
@@ -112,8 +107,8 @@
         </div>
         <div class="dock__actions">
           <span class="kbd-hint" id="answer-hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> to submit</span>
-          <p class="dock__status" id="answer-status" hidden>Submitted. Continue in the tutor panel <span aria-hidden="true">→</span></p>
-          <button type="submit" class="btn btn--primary" id="submit-button">Check my thinking</button>
+          <p class="dock__status" id="answer-status" hidden>Answer submitted. Continue in the tutor panel <span aria-hidden="true">→</span></p>
+          <button type="submit" class="btn btn--primary" id="submit-button">Submit answer</button>
         </div>
       </form>
     </section>
@@ -125,7 +120,6 @@
     <section class="panel panel--tutor" id="panel-right" aria-labelledby="tutor-heading">
       <header class="panel__header">
         <h2 id="tutor-heading">Interactive tutor</h2>
-        <span class="chip" id="tutor-mode-chip"></span>
       </header>
       <div class="panel__body panel__body--thread">
         <div class="thread" id="tutor-thread"></div>
