@@ -1,7 +1,9 @@
 /**
- * Rendering for the Interactive tutor panel.
+ * Rendering for the Tutor panel.
  *
  * All learner and model text is inserted with textContent, never innerHTML.
+ * Announcements for screen readers go to a separate, short live region so the
+ * whole feedback report is not read aloud the moment it appears.
  */
 
 function el(tag, className, text) {
@@ -11,138 +13,210 @@ function el(tag, className, text) {
   return node;
 }
 
+const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Learner-facing wording for the coarse understanding signal (see tutor.py). */
+const UNDERSTANDING = {
+  secure: { text: "Secure", tone: "good" },
+  slip: { text: "Sound, with a slip", tone: "good" },
+  developing: { text: "Still forming", tone: "mixed" },
+  misconception: { text: "Needs another look", tone: "mixed" },
+  unclear: { text: "Not enough to tell", tone: "neutral" },
+};
+
 export class TutorThread {
-  constructor(container) {
+  constructor(container, liveRegion) {
     this.container = container;
+    this.live = liveRegion;
   }
 
   clear() {
     this.container.replaceChildren();
   }
 
-  scrollToEnd() {
-    this.container.scrollTo({ top: this.container.scrollHeight, behavior: "smooth" });
+  announce(text) {
+    if (!this.live) return;
+    this.live.textContent = "";
+    // A fresh text node after a tick makes screen readers re-announce repeats.
+    requestAnimationFrame(() => (this.live.textContent = text));
   }
 
-  #append(node) {
+  /** Scroll only the thread, and only if the learner hasn't scrolled up to reread. */
+  #scrollTo(top, force = false) {
+    const c = this.container;
+    const nearBottom = c.scrollHeight - c.scrollTop - c.clientHeight < 80;
+    if (!force && !nearBottom) return;
+    c.scrollTo({ top, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  }
+
+  #append(node, { force = false } = {}) {
+    const wasNearBottom = this.container.scrollHeight - this.container.scrollTop - this.container.clientHeight < 80;
     this.container.append(node);
-    this.scrollToEnd();
+    if (force || wasNearBottom) this.#scrollTo(this.container.scrollHeight, true);
     return node;
   }
 
-  #message({ role, meta, text, pre, variant }) {
-    const isLearner = role === "learner";
-    const msg = el("div", `msg msg--${isLearner ? "learner" : "tutor"}${variant ? ` msg--${variant}` : ""}`);
-    msg.append(el("span", "msg__avatar", isLearner ? "You" : ">_"));
-    const bubble = el("div", "msg__bubble");
-    if (meta) bubble.append(el("div", "msg__meta", meta));
+  #message({ role, who, text, variant, extra }) {
+    const msg = el("div", `msg msg--${role}${variant ? ` msg--${variant}` : ""}`);
+    const label = el("div", "msg__who", who);
+    if (extra) label.append(el("span", "msg__count", extra));
+    msg.append(label);
     if (text) {
-      for (const paragraph of String(text).split(/\n{2,}/)) bubble.append(el("p", "", paragraph));
+      for (const paragraph of String(text).split(/\n{2,}/)) msg.append(el("p", "", paragraph));
     }
-    if (pre !== undefined) bubble.append(el("pre", "msg__pre", pre));
-    msg.append(bubble);
-    return this.#append(msg);
+    return this.#append(msg, { force: true });
   }
 
-  showWelcome(conditionLabel) {
+  showWelcome(conditionText) {
     const box = el("div", "empty-state");
     box.append(el("span", "empty-state__icon", ">_"));
-    box.append(
-      el("p", "", `Submit your prediction and reasoning, and I'll pick it up from there. ${conditionLabel}`),
-    );
+    box.append(el("p", "", `Submit your prediction and reasoning and I'll take it from there. ${conditionText}`));
     this.#append(box);
   }
 
-  tutorSays(text, meta) {
-    return this.#message({ role: "tutor", text, meta });
+  tutorSays(text) {
+    return this.#message({ role: "tutor", who: "PyTutor", text });
   }
 
   question(text) {
-    return this.#message({ role: "tutor", meta: "Follow-up question", text, variant: "question" });
+    this.announce(`The tutor asked: ${text}`);
+    return this.#message({ role: "tutor", who: "PyTutor asks", extra: "Question 1 of 1", text, variant: "question" });
   }
 
+  /** A compact receipt instead of echoing the whole submission. */
   learnerSubmission(predicted, reasoning) {
-    const msg = this.#message({ role: "learner", meta: "Your prediction", pre: predicted });
-    const bubble = msg.querySelector(".msg__bubble");
-    bubble.append(el("div", "msg__meta", "Your reasoning"));
-    bubble.append(el("p", "", reasoning));
-    return msg;
+    const msg = el("div", "msg msg--learner");
+    msg.append(el("div", "msg__who", "You"));
+    const lines = predicted.split("\n").length;
+    const details = el("details", "receipt");
+    details.append(el("summary", "", `Submitted a ${lines}-line prediction and your reasoning`));
+    details.append(el("h4", "", "Prediction"), el("pre", "", predicted));
+    details.append(el("h4", "", "Reasoning"), el("p", "", reasoning));
+    msg.append(details);
+    return this.#append(msg, { force: true });
   }
 
   learnerSays(text) {
-    return this.#message({ role: "learner", text });
+    return this.#message({ role: "learner", who: "You", text });
   }
 
-  error(text) {
-    return this.#message({ role: "tutor", meta: "Something went wrong", text, variant: "error" });
+  /** One status component for every wait. Returns a function that removes it. */
+  typing(label = "Reading your reasoning…") {
+    const row = el("div", "status-row");
+    row.append(el("span", "spinner"), el("span", "", label));
+    this.announce(label);
+    this.#append(row, { force: true });
+    return () => row.remove();
   }
 
-  /** Show a typing indicator; returns a function that removes it. */
-  typing(label = "Tutor is thinking") {
-    const msg = el("div", "msg msg--tutor");
-    msg.append(el("span", "msg__avatar", ">_"));
-    const bubble = el("div", "msg__bubble");
-    const dots = el("span", "typing");
-    dots.setAttribute("role", "status");
-    dots.setAttribute("aria-label", label);
-    dots.append(el("span"), el("span"), el("span"));
-    bubble.append(dots);
-    msg.append(bubble);
-    this.#append(msg);
-    return () => msg.remove();
+  /** Errors use the same row, with an optional retry. */
+  error(text, onRetry) {
+    const row = el("div", "status-row status-row--error");
+    row.setAttribute("role", "alert");
+    row.append(el("p", "", text));
+    if (onRetry) {
+      const retry = el("button", "btn btn--secondary", "Try again");
+      retry.type = "button";
+      retry.addEventListener("click", () => {
+        row.remove();
+        onRetry();
+      });
+      row.append(retry);
+    }
+    return this.#append(row, { force: true });
   }
 
   result(result, { onNext, onRetry, hasNext }) {
-    const card = el("article", `result result--${result.is_correct ? "correct" : "incorrect"}`);
+    const report = el("article", "report");
+    report.setAttribute("aria-labelledby", "report-title");
 
-    const header = el("header", "result__header");
-    header.append(el("span", "result__icon", result.is_correct ? "✓" : "!"));
-    header.append(el("span", "", result.is_correct ? "Your prediction was correct" : "Not quite this time"));
-    card.append(header);
+    const header = el("header", "report__header");
+    const title = el("h3", "", "Feedback on your attempt");
+    title.id = "report-title";
+    header.append(title);
+    report.append(header);
 
-    const body = el("div", "result__body");
+    // 1 and 2: two independent verdicts, side by side.
+    const verdicts = el("div", "verdicts");
+    verdicts.append(
+      verdict("Output", result.is_correct ? "Matches" : "Differs",
+        result.is_correct ? "good" : "mixed"),
+    );
+    const u = UNDERSTANDING[result.understanding];
+    verdicts.append(verdict("Understanding", u ? u.text : "See the tutor's notes", u ? u.tone : "neutral"));
+    report.append(verdicts);
 
-    const compare = el("div", "compare");
-    for (const [title, value] of [
-      ["Your prediction", result.your_answer],
-      ["Actual output", result.expected_output],
-    ]) {
-      const col = el("div", "compare__col");
-      col.append(el("h4", "", title), el("pre", "", value));
-      compare.append(col);
+    // Output check: the learner's prediction next to the real output.
+    const output = section("Output check", null);
+    output.append(compare(result.your_answer, result.expected_output, !result.is_correct));
+    report.append(output);
+
+    // 2: the tutor's view of the reasoning.
+    report.append(section("Your understanding", result.feedback));
+
+    // 3: only when the diagnosis found something specific.
+    if (result.focus_area) {
+      report.append(section("Possible misunderstanding", `This looks related to ${result.focus_area}. Compare your reasoning with the explanation below.`));
     }
-    body.append(compare);
 
-    body.append(section("Tutor feedback", result.feedback));
-    if (result.key_idea) body.append(section("Key idea", result.key_idea, "key-idea"));
-    body.append(section("What happened", result.explanation));
+    // 4: what actually happens.
+    report.append(section("What the program does", result.explanation));
+
+    // 5: one idea to keep.
+    if (result.key_idea) report.append(section("Remember", result.key_idea, "report__section--remember"));
 
     if (result.diagnosis) {
       const { label, confidence, source } = result.diagnosis;
-      body.append(el("p", "dev-diagnosis", `dev · label=${label} · confidence=${confidence} · source=${source}`));
+      report.append(el("p", "dev-diagnosis", `dev · label=${label} · confidence=${confidence} · source=${source}`));
     }
 
-    const actions = el("div", "result__actions");
+    const actions = el("div", "report__actions");
     const retry = el("button", "btn btn--ghost", "Try again");
     retry.type = "button";
     retry.addEventListener("click", onRetry);
-    actions.append(retry);
-    const next = el("button", "btn btn--primary", hasNext ? "Next exercise →" : "Back to the first exercise");
+    const next = el("button", "btn btn--primary", hasNext ? "Next exercise →" : "Back to the syllabus");
     next.type = "button";
     next.addEventListener("click", onNext);
-    actions.append(next);
-    body.append(actions);
+    actions.append(retry, next);
+    report.append(actions);
 
-    card.append(body);
-    this.container.append(card);
-    // Bring the start of the result into view, not the bottom of a long card.
-    this.container.scrollTo({ top: Math.max(0, card.offsetTop - 16), behavior: "smooth" });
+    this.container.append(report);
+    this.announce("Your feedback is ready.");
+    // Bring the top of the report into view, not the bottom of a long card.
+    this.#scrollTo(Math.max(0, report.offsetTop - 16), true);
     next.focus({ preventScroll: true });
   }
 }
 
+function verdict(label, value, tone) {
+  const box = el("div", "verdict");
+  box.dataset.tone = tone;
+  box.append(el("span", "verdict__label", label), el("span", "verdict__value", value));
+  return box;
+}
+
 function section(title, text, extraClass = "") {
-  const wrap = el("section", `result__section ${extraClass}`.trim());
-  wrap.append(el("h4", "", title), el("p", "", text));
+  const wrap = el("section", `report__section ${extraClass}`.trim());
+  wrap.append(el("h4", "", title));
+  if (text) wrap.append(el("p", "", text));
   return wrap;
+}
+
+/** Side-by-side outputs; differing lines are tinted only when the answer was wrong. */
+function compare(yours, actual, markDiff) {
+  const grid = el("div", "compare");
+  const a = yours.split("\n");
+  const b = actual.split("\n");
+  for (const [title, lines, other] of [["Your prediction", a, b], ["Actual output", b, a]]) {
+    const col = el("div");
+    const pre = el("pre");
+    lines.forEach((line, i) => {
+      const differs = markDiff && line.trim() !== (other[i] ?? "").trim();
+      const span = el("span", differs ? "diff" : "", line || "​");
+      pre.append(span, i < lines.length - 1 ? "\n" : "");
+    });
+    col.append(el("h5", "", title), pre);
+    grid.append(col);
+  }
+  return grid;
 }
