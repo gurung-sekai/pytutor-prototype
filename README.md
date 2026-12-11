@@ -124,6 +124,7 @@ Settings come from environment variables (or `.env`). See `.env.example`.
 | `PYTUTOR_ALLOW_CONDITION_SWITCH` | `true` | Shows the mode selector and honours `condition` from the browser. |
 | `PYTUTOR_SHOW_DIAGNOSIS_LABELS` | `false` | Developer only. |
 | `PYTUTOR_LOG_PATH` | `logs/interactions.jsonl` | |
+| `PYTUTOR_EXERCISE_LIMIT` | `3` | Serve only the first N exercises. Leave empty or `0` for all 12. |
 
 ## Content
 

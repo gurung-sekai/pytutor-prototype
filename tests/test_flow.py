@@ -122,3 +122,29 @@ def test_known_misconception_names_a_focus_area(client):
     assert result["is_correct"] is False
     assert result["understanding"] == "misconception"
     assert result["focus_area"]
+
+
+# --- Exercise limit ----------------------------------------------------------
+
+
+def test_exercise_limit_hides_later_exercises(make_client):
+    client = make_client(exercise_limit=3)
+    listing = client.get("/api/exercises").get_json()["exercises"]
+    assert [e["id"] for e in listing] == ["loops-01", "loops-02", "loops-03"]
+    assert client.get("/api/exercises/loops-04").status_code == 404
+
+
+def test_no_exercise_limit_serves_everything(make_client):
+    client = make_client(exercise_limit=None)
+    assert len(client.get("/api/exercises").get_json()["exercises"]) == 12
+
+
+def test_exercise_limit_env_parsing(monkeypatch):
+    from pytutor.config import Settings
+
+    monkeypatch.delenv("PYTUTOR_EXERCISE_LIMIT", raising=False)
+    assert Settings.from_env().exercise_limit == 3
+    monkeypatch.setenv("PYTUTOR_EXERCISE_LIMIT", "")
+    assert Settings.from_env().exercise_limit is None
+    monkeypatch.setenv("PYTUTOR_EXERCISE_LIMIT", "5")
+    assert Settings.from_env().exercise_limit == 5
