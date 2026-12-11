@@ -60,15 +60,26 @@ function highlightLine(line) {
   return fragment;
 }
 
-/** Render `source` into `target` as numbered, highlighted lines. */
-export function renderCode(target, source) {
+/**
+ * Render `source` into `target` as highlighted lines, and the matching line
+ * numbers into `gutter`. Numbers live in their own column so they never
+ * wrap, are never selected with the code, and can be styled independently.
+ */
+export function renderCode(target, source, gutter) {
   target.replaceChildren();
+  gutter?.replaceChildren();
   const lines = source.replace(/\n+$/, "").split("\n");
-  for (const line of lines) {
+  lines.forEach((line, i) => {
     const row = document.createElement("span");
     row.className = "line";
     row.append(highlightLine(line));
-    if (line === "") row.append("​"); // keep empty lines visible
+    if (line === "") row.append("\u200b"); // keep empty lines visible
     target.append(row);
-  }
+
+    if (gutter) {
+      const number = document.createElement("span");
+      number.textContent = String(i + 1);
+      gutter.append(number);
+    }
+  });
 }

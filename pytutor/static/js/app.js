@@ -18,12 +18,35 @@ import { TutorThread } from "./thread.js";
 const MODE_KEY = "pytutor.mode";
 
 const CONDITIONS = {
-  C0: { label: "C0 · No follow-up", welcome: "In this mode I'll go straight to feedback.", followup: false },
-  C1: { label: "C1 · Fixed question", welcome: "I'll ask you one follow-up question first.", followup: true },
-  C2: { label: "C2 · Targeted question", welcome: "I'll ask you one follow-up question first.", followup: true },
+  C0: { label: "C0 · No follow-up", chip: "Direct feedback", welcome: "In this mode I'll go straight to feedback.", followup: false },
+  C1: { label: "C1 · Fixed question", chip: "1 follow-up question", welcome: "I'll ask you one follow-up question first.", followup: true },
+  C2: { label: "C2 · Targeted question", chip: "1 targeted question", welcome: "I'll ask you one follow-up question first.", followup: true },
 };
 
 const TOPIC_NAMES = { loops: "Loops", conditionals: "Conditionals" };
+
+// Presentation-only learning objectives, keyed by topic. An optional per-exercise
+// `objective` field would override these (see the guide's "Decisions" section).
+const TOPIC_OBJECTIVES = {
+  loops: "Trace a loop line by line and predict exactly what it prints on each pass.",
+  conditionals: "Work out which branch of a conditional runs, and why the others are skipped.",
+};
+
+/** Render `text` with `backtick` spans and Python calls like range() as inline code, safely. */
+function renderInlineCode(target, text) {
+  target.replaceChildren();
+  const pattern = /`([^`]+)`|\b([A-Za-z_]\w*\(\))/g;
+  let cursor = 0;
+  for (const match of text.matchAll(pattern)) {
+    if (match.index > cursor) target.append(text.slice(cursor, match.index));
+    const code = document.createElement("code");
+    code.className = "ic";
+    code.textContent = match[1] ?? match[2];
+    target.append(code);
+    cursor = match.index + match[0].length;
+  }
+  if (cursor < text.length) target.append(text.slice(cursor));
+}
 
 // ---------------------------------------------------------------------------
 // DOM references
@@ -40,7 +63,17 @@ const dom = {
   title: $("exercise-title"),
   instructions: $("exercise-instructions"),
   stepTutor: $("step-tutor"),
+  steps: [$("step-predict"), $("step-reason"), $("step-tutor")],
+  objective: $("exercise-objective"),
+  position: $("exercise-position"),
+  modeChip: $("tutor-mode-chip"),
   code: $("code-view"),
+  gutter: $("code-gutter"),
+  terminalState: $("terminal-state"),
+  terminalActual: $("terminal-actual"),
+  terminalActualOutput: $("terminal-actual-output"),
+  answerHint: $("answer-hint"),
+  answerStatus: $("answer-status"),
   answerForm: $("answer-form"),
   predicted: $("predicted-output"),
   reasoning: $("reasoning"),
@@ -53,13 +86,14 @@ const dom = {
   prev: $("prev-button"),
   next: $("next-button"),
   progressLabel: $("progress-label"),
-  progressFill: $("progress-fill"),
+  progressPosition: $("progress-position"),
+  progressSegments: $("progress-segments"),
   menu: $("exercise-menu"),
   menuButton: $("menu-button"),
   menuList: $("menu-list"),
 };
 
-const thread = new TutorThread($("tutor-thread"));
+const thread = new TutorThread($("tutor-thread"), $("tutor-status-live"));
 
 // ---------------------------------------------------------------------------
 // State
@@ -81,16 +115,32 @@ function setPhase(phase) {
   dom.predicted.disabled = !answering;
   dom.reasoning.disabled = !answering;
   dom.submit.disabled = !answering;
-  setBusy(dom.submit, phase === "submitting", "Submitting…", "Submit response");
+  setBusy(dom.submit, phase === "submitting", "Checking…", "Check my thinking");
 
   const followup = phase === "followup" || phase === "diagnosing";
   dom.followupForm.hidden = !followup;
   dom.followupInput.disabled = phase !== "followup";
   dom.followupButton.disabled = phase !== "followup";
-  setBusy(dom.followupButton, phase === "diagnosing", "Sending…", "Send response");
+  setBusy(dom.followupButton, phase === "diagnosing", "Sending…", "Send answer");
 
   // Switching mode mid-attempt would be confusing; lock it until the next exercise.
   dom.modeSelect.disabled = !(answering || phase === "complete");
+
+  // Presentation: the centre panel says it has been submitted, and the lesson
+  // steps tick as the learner moves through the flow.
+  const submitted = !(answering || phase === "submitting");
+  dom.submit.hidden = submitted;
+  dom.answerHint.hidden = submitted;
+  dom.answerStatus.hidden = !submitted;
+  dom.answerStatus.firstChild.textContent =
+    phase === "complete" ? "Your feedback is in the tutor panel " : "Submitted. Continue in the tutor panel ";
+  dom.terminalState.textContent = submitted ? "✓ submitted" : "";
+  const done = { answering: 0, submitting: 2, followup: 2, diagnosing: 2, complete: 3 }[phase];
+  dom.steps.forEach((step, i) => {
+    step.dataset.done = String(i < done);
+    step.dataset.current = String(i === done);
+  });
+  dom.next.className = `btn ${phase === "complete" ? "btn--primary" : "btn--secondary"}`;
 }
 
 function setBusy(button, busy, busyText, idleText) {
@@ -126,6 +176,7 @@ async function init() {
 
   setupMode();
   dom.status.dataset.mode = state.config.tutor_mode;
+  updateModeChip();
   dom.status.textContent = state.config.tutor_mode === "groq" ? "Tutor online" : "Offline tutor";
   dom.status.title =
     state.config.tutor_mode === "groq"
@@ -147,6 +198,10 @@ function setupMode() {
     ...["C2", "C1", "C0"].map((c) => new Option(CONDITIONS[c].label, c, false, c === state.condition)),
   );
   updateStepText();
+}
+
+function updateModeChip() {
+  dom.modeChip.textContent = CONDITIONS[state.condition].chip;
 }
 
 function updateStepText() {
@@ -175,9 +230,9 @@ async function openFromHash() {
 }
 
 function goTo(index) {
-  const wrapped = (index + state.exercises.length) % state.exercises.length;
-  const id = state.exercises[wrapped].id;
-  if (location.hash === `#/${id}`) loadExercise(wrapped);
+  if (index < 0 || index >= state.exercises.length) return; // no silent wrap-around
+  const id = state.exercises[index].id;
+  if (location.hash === `#/${id}`) loadExercise(index);
   else location.hash = `#/${id}`; // triggers hashchange -> loadExercise
 }
 
@@ -196,13 +251,19 @@ async function loadExercise(index) {
 
   const ex = state.exercise;
   document.title = `${ex.title} · PyTutor`;
-  dom.crumb.textContent = `${TOPIC_NAMES[ex.topic] || ex.topic} · ${ex.title}`;
+  const topicName = TOPIC_NAMES[ex.topic] || ex.topic;
+  const inTopic = state.exercises.filter((e) => e.topic === ex.topic);
+  dom.crumb.textContent = topicName;
+  dom.position.textContent = `${topicName} · ${inTopic.findIndex((e) => e.id === ex.id) + 1} of ${inTopic.length}`;
+  dom.objective.textContent = ex.objective || TOPIC_OBJECTIVES[ex.topic] || "";
   dom.topic.textContent = TOPIC_NAMES[ex.topic] || ex.topic;
   dom.difficulty.textContent = ex.difficulty;
   dom.title.textContent = ex.title;
-  dom.instructions.textContent = `${ex.instructions} Predict exactly what it prints, then explain your reasoning.`;
-  renderCode(dom.code, ex.code);
+  renderInlineCode(dom.instructions, ex.instructions);
+  renderCode(dom.code, ex.code, dom.gutter);
 
+  dom.terminalActual.hidden = true;
+  dom.terminalActualOutput.replaceChildren();
   dom.answerForm.reset();
   dom.followupForm.reset();
   showError(dom.answerError, "");
@@ -211,6 +272,7 @@ async function loadExercise(index) {
   thread.showWelcome(CONDITIONS[state.condition].welcome);
 
   dom.prev.disabled = index === 0;
+  dom.next.disabled = index === state.exercises.length - 1;
   renderMenu();
   renderProgress();
   setPhase("answering");
@@ -268,7 +330,7 @@ async function submitFollowup(event) {
 
   setPhase("diagnosing");
   thread.learnerSays(response);
-  const stopTyping = thread.typing("Tutor is reviewing your answers");
+  const stopTyping = thread.typing("Preparing your feedback…");
 
   try {
     const turn = await api.answerFollowup(state.attemptId, response);
@@ -282,7 +344,7 @@ async function submitFollowup(event) {
       setPhase("answering");
       return;
     }
-    thread.error(error.message);
+    thread.error(error.message, () => dom.followupForm.requestSubmit());
     setPhase("followup"); // keep their text so they can simply retry
   }
 }
@@ -296,15 +358,33 @@ function handleTurn(turn) {
     return;
   }
   // stage === "complete"
+  showActualOutput(turn.result);
   progress.markComplete(state.exercise.id, turn.result.is_correct);
   renderMenu();
   renderProgress();
   setPhase("complete");
   thread.result(turn.result, {
     hasNext: state.index < state.exercises.length - 1,
-    onNext: () => goTo(state.index + 1),
+    onNext: () => (state.index < state.exercises.length - 1 ? goTo(state.index + 1) : openMenu()),
     onRetry: () => loadExercise(state.index),
   });
+}
+
+/**
+ * After feedback (never before), show the real output in the terminal under the
+ * learner's prediction. Lines are tinted only when the graded answer was wrong.
+ */
+function showActualOutput(result) {
+  const predicted = result.your_answer.split("\n");
+  const lines = result.expected_output.split("\n");
+  dom.terminalActualOutput.replaceChildren();
+  lines.forEach((line, i) => {
+    const span = document.createElement("span");
+    if (!result.is_correct && line.trim() !== (predicted[i] ?? "").trim()) span.className = "diff";
+    span.textContent = line || "\u200b";
+    dom.terminalActualOutput.append(span, i < lines.length - 1 ? "\n" : "");
+  });
+  dom.terminalActual.hidden = false;
 }
 
 function fieldError(field, message) {
@@ -319,8 +399,16 @@ function fieldError(field, message) {
 function renderProgress() {
   const ids = state.exercises.map((e) => e.id);
   const done = progress.count(ids);
-  dom.progressLabel.textContent = `${done} of ${ids.length} complete`;
-  dom.progressFill.style.width = `${ids.length ? (done / ids.length) * 100 : 0}%`;
+  dom.progressPosition.textContent = `Exercise ${state.index + 1} of ${ids.length}`;
+  dom.progressLabel.textContent = `${done} complete`;
+  dom.progressSegments.replaceChildren(
+    ...ids.map((id, i) => {
+      const li = document.createElement("li");
+      li.dataset.done = String(progress.isComplete(id));
+      li.dataset.current = String(i === state.index);
+      return li;
+    }),
+  );
 }
 
 function renderMenu() {
@@ -335,7 +423,11 @@ function renderMenu() {
     const group = document.createElement("section");
     group.className = "menu-group";
     const heading = document.createElement("h3");
-    heading.textContent = TOPIC_NAMES[topic] || topic;
+    const doneInTopic = items.filter(([ex]) => progress.isComplete(ex.id)).length;
+    heading.append(TOPIC_NAMES[topic] || topic);
+    const count = document.createElement("span");
+    count.textContent = `${doneInTopic}/${items.length}`;
+    heading.append(count);
     const list = document.createElement("ul");
 
     for (const [ex, i] of items) {
@@ -374,6 +466,21 @@ function openMenu() {
   dom.menu.querySelector('[aria-current="true"]')?.focus();
 }
 
+/** Keep Tab and Shift+Tab inside the open drawer (it is aria-modal). */
+function trapFocus(event) {
+  if (event.key !== "Tab" || dom.menu.hidden) return;
+  const focusable = [...dom.menu.querySelectorAll("button:not([disabled])")];
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
 function closeMenu() {
   dom.menu.hidden = true;
   dom.menuButton.focus();
@@ -402,12 +509,14 @@ function bindEvents() {
   dom.menu.querySelectorAll("[data-close-menu]").forEach((n) => n.addEventListener("click", closeMenu));
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !dom.menu.hidden) closeMenu();
+    trapFocus(event);
   });
 
   dom.modeSelect.addEventListener("change", () => {
     state.condition = dom.modeSelect.value;
     localStorage.setItem(MODE_KEY, state.condition);
     updateStepText();
+    updateModeChip();
     if (state.phase === "answering") {
       thread.clear();
       thread.showWelcome(CONDITIONS[state.condition].welcome);

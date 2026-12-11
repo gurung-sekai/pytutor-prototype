@@ -82,6 +82,23 @@ class TutorBackend(Protocol):
 _UNSURE_WORDS = ("guess", "not sure", "no idea", "dunno", "idk", "don't know", "unsure")
 
 
+_UNDERSTANDING_BY_LABEL = {
+    "correct_understanding": "secure",
+    "careless_slip": "slip",
+    "fragile_understanding": "developing",
+    "uncertain": "unclear",
+}
+
+
+def _understanding(label: str) -> str:
+    """Map a diagnosis label to one of five public tiers (never the label itself).
+
+    Topic misconceptions and ``unclassified_misconception`` all map to
+    ``"misconception"``.
+    """
+    return _UNDERSTANDING_BY_LABEL.get(label, "misconception")
+
+
 class RuleBasedBackend:
     """Deterministic backend driven entirely by the exercise data.
 
@@ -333,6 +350,10 @@ class DiagnosticEngine:
             "feedback": diagnosis.feedback,
             # A concept reminder only when a specific misconception was found.
             "key_idea": category.learner_tip if category and category.topic else None,
+            # Coarse, learner-facing signals for the feedback report. Values are
+            # deliberately not label ids, so hidden-label isolation still holds.
+            "understanding": _understanding(diagnosis.label),
+            "focus_area": category.name if category and category.topic else None,
         }
         if self.settings.show_diagnosis_labels:  # developer-only switch
             result["diagnosis"] = {"label": diagnosis.label, "confidence": diagnosis.confidence,

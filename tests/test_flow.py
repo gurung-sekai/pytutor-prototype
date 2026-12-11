@@ -94,3 +94,31 @@ def test_index_page_renders_three_panels(client):
     html = client.get("/").get_data(as_text=True)
     for heading in ("Instructions", "Python exercise", "Interactive tutor"):
         assert heading in html
+
+
+# --- Feedback report signals -------------------------------------------------
+
+UNDERSTANDING_TIERS = {"secure", "slip", "developing", "misconception", "unclear"}
+
+
+def test_correct_output_reports_understanding_separately(client):
+    r = submit(client, predicted="0\n1\n2", reasoning="range(3) gives 0, 1, 2 and each is printed", condition="C0")
+    result = r.get_json()["result"]
+    assert result["is_correct"] is True
+    assert result["understanding"] in UNDERSTANDING_TIERS
+    assert result["focus_area"] is None
+
+
+def test_tentative_reasoning_is_not_reported_as_secure(client):
+    r = submit(client, predicted="0\n1\n2", reasoning="not sure, maybe it stops before 3", condition="C0")
+    result = r.get_json()["result"]
+    assert result["is_correct"] is True
+    assert result["understanding"] == "developing"
+
+
+def test_known_misconception_names_a_focus_area(client):
+    attempt_id = submit(client).get_json()["attempt_id"]
+    result = client.post(f"/api/attempts/{attempt_id}/followup", json={"response": "It stops at 3"}).get_json()["result"]
+    assert result["is_correct"] is False
+    assert result["understanding"] == "misconception"
+    assert result["focus_area"]
