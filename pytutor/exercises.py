@@ -39,6 +39,15 @@ class ExerciseBank:
         misconceptions = [Category.model_validate(item) for item in raw_cat["misconceptions"]]
         return cls(exercises, general + misconceptions, {c.id for c in general})
 
+    def limited(self, limit: int | None) -> "ExerciseBank":
+        """A bank with only the first ``limit`` exercises, in file order.
+
+        Exercises past the limit are neither listed nor retrievable by id."""
+        if limit is None or limit >= len(self._order):
+            return self
+        kept = [self._exercises[i] for i in self._order[:limit]]
+        return ExerciseBank(kept, list(self._categories.values()), self._general_ids)
+
     def _check_references(self) -> None:
         if len(self._exercises) != len(self._order):
             raise ContentError("Duplicate exercise ids in exercise data.")

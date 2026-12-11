@@ -29,6 +29,20 @@ def _env_bool(name: str, default: bool) -> bool:
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
+def _env_limit(name: str, default: int | None) -> int | None:
+    """A positive integer, or None when the variable is set but empty/0 (= no limit)."""
+    value = os.getenv(name)
+    if value is None:
+        return default
+    value = value.strip()
+    if not value or value == "0":
+        return None
+    limit = int(value)
+    if limit < 0:
+        raise ValueError(f"{name} must be a positive whole number or empty.")
+    return limit
+
+
 def _env_path(name: str, default: Path) -> Path:
     value = os.getenv(name)
     path = Path(value) if value else default
@@ -60,6 +74,9 @@ class Settings:
     exercises_path: Path = field(default=PROJECT_ROOT / "data" / "exercises.json")
     categories_path: Path = field(default=PROJECT_ROOT / "data" / "categories.json")
     log_path: Path = field(default=PROJECT_ROOT / "logs" / "interactions.jsonl")
+    # Serve only the first N exercises from the data file (None = all of them).
+    # A temporary way to shorten the course without deleting content.
+    exercise_limit: int | None = None
 
     @property
     def uses_groq(self) -> bool:
@@ -85,4 +102,5 @@ class Settings:
             exercises_path=_env_path("PYTUTOR_EXERCISES_PATH", PROJECT_ROOT / "data" / "exercises.json"),
             categories_path=_env_path("PYTUTOR_CATEGORIES_PATH", PROJECT_ROOT / "data" / "categories.json"),
             log_path=_env_path("PYTUTOR_LOG_PATH", PROJECT_ROOT / "logs" / "interactions.jsonl"),
+            exercise_limit=_env_limit("PYTUTOR_EXERCISE_LIMIT", 3),
         )

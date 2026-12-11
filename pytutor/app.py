@@ -32,6 +32,7 @@ _FIELD_NAMES = {
 def build_engine(settings: Settings, llm_client: LLMClient | None = None) -> DiagnosticEngine:
     """Wire the engine's dependencies from settings."""
     bank = ExerciseBank.from_files(settings.exercises_path, settings.categories_path)
+    bank = bank.limited(settings.exercise_limit)
     rules = RuleBasedBackend(bank)
     primary = rules
     if llm_client is None and settings.uses_groq:
