@@ -18,9 +18,9 @@ import { TutorThread } from "./thread.js";
 const MODE_KEY = "pytutor.mode";
 
 const CONDITIONS = {
-  C0: { label: "C0 · No follow-up", chip: "Direct feedback", welcome: "In this mode I'll go straight to feedback.", followup: false },
-  C1: { label: "C1 · Fixed question", chip: "1 follow-up question", welcome: "I'll ask you one follow-up question first.", followup: true },
-  C2: { label: "C2 · Targeted question", chip: "1 targeted question", welcome: "I'll ask you one follow-up question first.", followup: true },
+  C0: { label: "C0 · No follow-up", welcome: "Your feedback will appear here after you submit your answer.", followup: false },
+  C1: { label: "C1 · Fixed question", welcome: "After you submit your answer, the tutor will ask one follow-up question and then show your feedback.", followup: true },
+  C2: { label: "C2 · Targeted question", welcome: "After you submit your answer, the tutor will ask one follow-up question and then show your feedback.", followup: true },
 };
 
 const TOPIC_NAMES = { loops: "Loops", conditionals: "Conditionals" };
@@ -58,15 +58,11 @@ const dom = {
   status: $("tutor-status"),
   modeSwitch: $("mode-switch"),
   modeSelect: $("mode-select"),
-  topic: $("exercise-topic"),
-  difficulty: $("exercise-difficulty"),
   title: $("exercise-title"),
   instructions: $("exercise-instructions"),
   stepTutor: $("step-tutor"),
   steps: [$("step-predict"), $("step-reason"), $("step-tutor")],
   objective: $("exercise-objective"),
-  position: $("exercise-position"),
-  modeChip: $("tutor-mode-chip"),
   code: $("code-view"),
   gutter: $("code-gutter"),
   terminalState: $("terminal-state"),
@@ -115,7 +111,7 @@ function setPhase(phase) {
   dom.predicted.disabled = !answering;
   dom.reasoning.disabled = !answering;
   dom.submit.disabled = !answering;
-  setBusy(dom.submit, phase === "submitting", "Checking…", "Check my thinking");
+  setBusy(dom.submit, phase === "submitting", "Submitting…", "Submit answer");
 
   const followup = phase === "followup" || phase === "diagnosing";
   dom.followupForm.hidden = !followup;
@@ -133,7 +129,7 @@ function setPhase(phase) {
   dom.answerHint.hidden = submitted;
   dom.answerStatus.hidden = !submitted;
   dom.answerStatus.firstChild.textContent =
-    phase === "complete" ? "Your feedback is in the tutor panel " : "Submitted. Continue in the tutor panel ";
+    phase === "complete" ? "Feedback is shown in the tutor panel " : "Answer submitted. Continue in the tutor panel ";
   dom.terminalState.textContent = submitted ? "✓ submitted" : "";
   const done = { answering: 0, submitting: 2, followup: 2, diagnosing: 2, complete: 3 }[phase];
   dom.steps.forEach((step, i) => {
@@ -176,7 +172,6 @@ async function init() {
 
   setupMode();
   dom.status.dataset.mode = state.config.tutor_mode;
-  updateModeChip();
   dom.status.textContent = state.config.tutor_mode === "groq" ? "Tutor online" : "Offline tutor";
   dom.status.title =
     state.config.tutor_mode === "groq"
@@ -200,19 +195,15 @@ function setupMode() {
   updateStepText();
 }
 
-function updateModeChip() {
-  dom.modeChip.textContent = CONDITIONS[state.condition].chip;
-}
-
 function updateStepText() {
   const followup = CONDITIONS[state.condition].followup;
   dom.stepTutor.replaceChildren();
   const strong = document.createElement("strong");
-  strong.textContent = followup ? "Talk it through." : "Get feedback.";
+  strong.textContent = followup ? "Answer the follow-up question." : "Read your feedback.";
   dom.stepTutor.append(
     strong,
     followup
-      ? " Answer one question from the tutor, then see the explanation."
+      ? " The tutor asks one question about your answer. Your feedback is shown after you reply."
       : " The tutor reviews your answer and reasoning, then explains the program.",
   );
 }
@@ -252,12 +243,8 @@ async function loadExercise(index) {
   const ex = state.exercise;
   document.title = `${ex.title} · PyTutor`;
   const topicName = TOPIC_NAMES[ex.topic] || ex.topic;
-  const inTopic = state.exercises.filter((e) => e.topic === ex.topic);
   dom.crumb.textContent = topicName;
-  dom.position.textContent = `${topicName} · ${inTopic.findIndex((e) => e.id === ex.id) + 1} of ${inTopic.length}`;
   dom.objective.textContent = ex.objective || TOPIC_OBJECTIVES[ex.topic] || "";
-  dom.topic.textContent = TOPIC_NAMES[ex.topic] || ex.topic;
-  dom.difficulty.textContent = ex.difficulty;
   dom.title.textContent = ex.title;
   renderInlineCode(dom.instructions, ex.instructions);
   renderCode(dom.code, ex.code, dom.gutter);
@@ -516,8 +503,7 @@ function bindEvents() {
     state.condition = dom.modeSelect.value;
     localStorage.setItem(MODE_KEY, state.condition);
     updateStepText();
-    updateModeChip();
-    if (state.phase === "answering") {
+      if (state.phase === "answering") {
       thread.clear();
       thread.showWelcome(CONDITIONS[state.condition].welcome);
     }

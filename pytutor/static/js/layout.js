@@ -10,8 +10,8 @@
 const STORAGE_KEY = "pytutor.layout.v1";
 const CENTRE_MIN = 420;
 const LIMITS = {
-  left: { prop: "--col-left", min: 240, max: 480 },
-  right: { prop: "--col-right", min: 300, max: 560 },
+  left: { prop: "--col-left", min: 260, max: 560 },
+  right: { prop: "--col-right", min: 300, max: 600 },
 };
 
 const workspace = document.getElementById("workspace");

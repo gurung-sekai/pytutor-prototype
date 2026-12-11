@@ -18,10 +18,10 @@ const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: r
 /** Learner-facing wording for the coarse understanding signal (see tutor.py). */
 const UNDERSTANDING = {
   secure: { text: "Secure", tone: "good" },
-  slip: { text: "Sound, with a slip", tone: "good" },
-  developing: { text: "Still forming", tone: "mixed" },
-  misconception: { text: "Needs another look", tone: "mixed" },
-  unclear: { text: "Not enough to tell", tone: "neutral" },
+  slip: { text: "Secure, with a minor slip", tone: "good" },
+  developing: { text: "Partly secure", tone: "mixed" },
+  misconception: { text: "Needs review", tone: "mixed" },
+  unclear: { text: "Unclear", tone: "neutral" },
 };
 
 export class TutorThread {
@@ -69,18 +69,17 @@ export class TutorThread {
 
   showWelcome(conditionText) {
     const box = el("div", "empty-state");
-    box.append(el("span", "empty-state__icon", ">_"));
-    box.append(el("p", "", `Submit your prediction and reasoning and I'll take it from there. ${conditionText}`));
+    box.append(el("p", "", conditionText));
     this.#append(box);
   }
 
   tutorSays(text) {
-    return this.#message({ role: "tutor", who: "PyTutor", text });
+    return this.#message({ role: "tutor", who: "Tutor", text });
   }
 
   question(text) {
     this.announce(`The tutor asked: ${text}`);
-    return this.#message({ role: "tutor", who: "PyTutor asks", extra: "Question 1 of 1", text, variant: "question" });
+    return this.#message({ role: "tutor", who: "Follow-up question", text, variant: "question" });
   }
 
   /** A compact receipt instead of echoing the whole submission. */
@@ -89,7 +88,7 @@ export class TutorThread {
     msg.append(el("div", "msg__who", "You"));
     const lines = predicted.split("\n").length;
     const details = el("details", "receipt");
-    details.append(el("summary", "", `Submitted a ${lines}-line prediction and your reasoning`));
+    details.append(el("summary", "", `Your answer (${lines} ${lines === 1 ? "line" : "lines"}) and reasoning`));
     details.append(el("h4", "", "Prediction"), el("pre", "", predicted));
     details.append(el("h4", "", "Reasoning"), el("p", "", reasoning));
     msg.append(details);
@@ -101,7 +100,7 @@ export class TutorThread {
   }
 
   /** One status component for every wait. Returns a function that removes it. */
-  typing(label = "Reading your reasoning…") {
+  typing(label = "Waiting for the tutor…") {
     const row = el("div", "status-row");
     row.append(el("span", "spinner"), el("span", "", label));
     this.announce(label);
@@ -131,7 +130,7 @@ export class TutorThread {
     report.setAttribute("aria-labelledby", "report-title");
 
     const header = el("header", "report__header");
-    const title = el("h3", "", "Feedback on your attempt");
+    const title = el("h3", "", "Feedback");
     title.id = "report-title";
     header.append(title);
     report.append(header);
@@ -152,18 +151,18 @@ export class TutorThread {
     report.append(output);
 
     // 2: the tutor's view of the reasoning.
-    report.append(section("Your understanding", result.feedback));
+    report.append(section("Your reasoning", result.feedback));
 
     // 3: only when the diagnosis found something specific.
     if (result.focus_area) {
-      report.append(section("Possible misunderstanding", `This looks related to ${result.focus_area}. Compare your reasoning with the explanation below.`));
+      report.append(section("Possible misunderstanding", `Your answer suggests a misunderstanding about ${result.focus_area}.`));
     }
 
     // 4: what actually happens.
     report.append(section("What the program does", result.explanation));
 
     // 5: one idea to keep.
-    if (result.key_idea) report.append(section("Remember", result.key_idea, "report__section--remember"));
+    if (result.key_idea) report.append(section("Key point", result.key_idea, "report__section--remember"));
 
     if (result.diagnosis) {
       const { label, confidence, source } = result.diagnosis;
@@ -174,7 +173,7 @@ export class TutorThread {
     const retry = el("button", "btn btn--ghost", "Try again");
     retry.type = "button";
     retry.addEventListener("click", onRetry);
-    const next = el("button", "btn btn--primary", hasNext ? "Next exercise →" : "Back to the syllabus");
+    const next = el("button", "btn btn--primary", hasNext ? "Next exercise" : "Open syllabus");
     next.type = "button";
     next.addEventListener("click", onNext);
     actions.append(retry, next);
