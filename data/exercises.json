@@ -1,0 +1,372 @@
+{
+  "schema_version": 1,
+  "exercises": [
+    {
+      "id": "loops-01",
+      "title": "Counting with range()",
+      "topic": "loops",
+      "difficulty": "intro",
+      "instructions": "This program uses a for loop with range() to print some numbers.",
+      "code": "for i in range(3):\n    print(i)\n",
+      "expected_output": "0\n1\n2",
+      "explanation": "range(3) produces 0, 1 and 2. It starts at 0 by default and stops before 3, so the loop body runs three times and prints each value on its own line.",
+      "target_categories": [
+        "range_bounds",
+        "loop_body_scope"
+      ],
+      "common_wrong_answers": [
+        {
+          "output": "0 1 2 3",
+          "category": "range_bounds"
+        },
+        {
+          "output": "1 2 3",
+          "category": "range_bounds"
+        },
+        {
+          "output": "1 2",
+          "category": "range_bounds"
+        }
+      ],
+      "probe_question": "Which values does i take, and how many times does print(i) run?"
+    },
+    {
+      "id": "loops-02",
+      "title": "Running total",
+      "topic": "loops",
+      "difficulty": "intro",
+      "instructions": "This program adds numbers together inside a loop, then prints a result.",
+      "code": "total = 0\nfor n in range(1, 5):\n    total = total + n\nprint(total)\n",
+      "expected_output": "10",
+      "explanation": "range(1, 5) produces 1, 2, 3 and 4, so total becomes 1, 3, 6 and then 10. print(total) is not indented, so it runs once, after the loop has finished.",
+      "target_categories": [
+        "range_bounds",
+        "loop_body_scope"
+      ],
+      "common_wrong_answers": [
+        {
+          "output": "15",
+          "category": "range_bounds"
+        },
+        {
+          "output": "1 3 6 10",
+          "category": "loop_body_scope"
+        },
+        {
+          "output": "1 3 6 10 15",
+          "category": "loop_body_scope"
+        },
+        {
+          "output": "0 1 3 6 10",
+          "category": "loop_body_scope"
+        }
+      ],
+      "probe_question": "How many times does print(total) run, and what is total each time it does?"
+    },
+    {
+      "id": "loops-03",
+      "title": "Counting down in steps",
+      "topic": "loops",
+      "difficulty": "core",
+      "instructions": "This program uses range() with three arguments.",
+      "code": "for x in range(10, 0, -3):\n    print(x)\n",
+      "expected_output": "10\n7\n4\n1",
+      "explanation": "range(10, 0, -3) starts at 10 and subtracts 3 each time: 10, 7, 4, 1. The next value would be -2, which is past the stop value of 0, so the loop ends.",
+      "target_categories": [
+        "range_bounds"
+      ],
+      "common_wrong_answers": [
+        {
+          "output": "10 7 4",
+          "category": "range_bounds"
+        },
+        {
+          "output": "10 7 4 1 0",
+          "category": "range_bounds"
+        },
+        {
+          "output": "10 7 4 1 -2",
+          "category": "range_bounds"
+        },
+        {
+          "output": "7 4 1",
+          "category": "range_bounds"
+        }
+      ],
+      "probe_question": "How did you decide which number is printed last?"
+    },
+    {
+      "id": "loops-04",
+      "title": "while loop countdown",
+      "topic": "loops",
+      "difficulty": "core",
+      "instructions": "This program uses a while loop that changes a variable on each pass.",
+      "code": "n = 5\nwhile n > 2:\n    n -= 1\n    print(n)\n",
+      "expected_output": "4\n3\n2",
+      "explanation": "The condition is checked at the top of each pass. With n = 5, 4 and 3 the condition n > 2 is true, so n is decreased and then printed: 4, 3, 2. When n is 2 the condition is false and the loop stops.",
+      "target_categories": [
+        "update_order",
+        "while_condition"
+      ],
+      "common_wrong_answers": [
+        {
+          "output": "5 4 3",
+          "category": "update_order"
+        },
+        {
+          "output": "4 3",
+          "category": "while_condition"
+        },
+        {
+          "output": "4 3 2 1",
+          "category": "while_condition"
+        },
+        {
+          "output": "5 4 3 2",
+          "category": "update_order"
+        }
+      ],
+      "probe_question": "On each pass through the loop, what is n when the condition is checked, and what is it when it is printed?"
+    },
+    {
+      "id": "loops-05",
+      "title": "After the loop ends",
+      "topic": "loops",
+      "difficulty": "core",
+      "instructions": "This program prints two variables once a loop has finished.",
+      "code": "count = 0\nfor k in range(4):\n    count += 2\nprint(k, count)\n",
+      "expected_output": "3 8",
+      "explanation": "range(4) gives k the values 0, 1, 2 and 3, so count is increased four times to 8. After the loop, k keeps its last value, 3. print(k, count) prints both on one line separated by a space.",
+      "target_categories": [
+        "loop_variable_after_loop",
+        "range_bounds",
+        "loop_body_scope"
+      ],
+      "common_wrong_answers": [
+        {
+          "output": "4 8",
+          "category": "loop_variable_after_loop"
+        },
+        {
+          "output": "0 8",
+          "category": "loop_variable_after_loop"
+        },
+        {
+          "output": "3 6",
+          "category": "range_bounds"
+        },
+        {
+          "output": "4 10",
+          "category": "range_bounds"
+        }
+      ],
+      "probe_question": "What value do you think k holds at the moment print(k, count) runs, and why?"
+    },
+    {
+      "id": "loops-06",
+      "title": "Loops inside loops",
+      "topic": "loops",
+      "difficulty": "core",
+      "instructions": "This program has one loop nested inside another.",
+      "code": "count = 0\nfor a in range(3):\n    for b in range(2):\n        count += 1\nprint(count)\n",
+      "expected_output": "6",
+      "explanation": "The outer loop runs 3 times, and on each of those passes the inner loop runs 2 times, so count += 1 runs 3 x 2 = 6 times.",
+      "target_categories": [
+        "nested_loop_count",
+        "range_bounds"
+      ],
+      "common_wrong_answers": [
+        {
+          "output": "5",
+          "category": "nested_loop_count"
+        },
+        {
+          "output": "3",
+          "category": "nested_loop_count"
+        },
+        {
+          "output": "2",
+          "category": "nested_loop_count"
+        },
+        {
+          "output": "12",
+          "category": "range_bounds"
+        }
+      ],
+      "probe_question": "How did you work out how many times count += 1 runs?"
+    },
+    {
+      "id": "loops-07",
+      "title": "Skipping and stopping",
+      "topic": "loops",
+      "difficulty": "stretch",
+      "instructions": "This program uses continue and break inside a loop.",
+      "code": "for n in range(6):\n    if n == 2:\n        continue\n    if n == 4:\n        break\n    print(n)\n",
+      "expected_output": "0\n1\n3",
+      "explanation": "0 and 1 are printed. When n is 2, continue skips print(n) and moves on to n = 3, which is printed. When n is 4, break leaves the loop entirely, so 4 and 5 are never printed.",
+      "target_categories": [
+        "break_continue",
+        "range_bounds"
+      ],
+      "common_wrong_answers": [
+        {
+          "output": "0 1",
+          "category": "break_continue"
+        },
+        {
+          "output": "0 1 3 5",
+          "category": "break_continue"
+        },
+        {
+          "output": "0 1 3 4",
+          "category": "break_continue"
+        },
+        {
+          "output": "0 1 2 3",
+          "category": "break_continue"
+        }
+      ],
+      "probe_question": "What do you think the loop does when n reaches 2, and what does it do when n reaches 4?"
+    },
+    {
+      "id": "cond-01",
+      "title": "Choosing a branch",
+      "topic": "conditionals",
+      "difficulty": "intro",
+      "instructions": "This program uses an if / elif / else chain to classify a score.",
+      "code": "score = 75\nif score >= 50:\n    print(\"pass\")\nelif score >= 70:\n    print(\"merit\")\nelse:\n    print(\"fail\")\n",
+      "expected_output": "pass",
+      "explanation": "Python checks the conditions from top to bottom and runs only the first true branch. score >= 50 is already true, so \"pass\" is printed and the elif and else are skipped, even though score >= 70 is also true.",
+      "target_categories": [
+        "elif_chain"
+      ],
+      "common_wrong_answers": [
+        {
+          "output": "merit",
+          "category": "elif_chain"
+        },
+        {
+          "output": "pass merit",
+          "category": "elif_chain"
+        }
+      ],
+      "probe_question": "How does Python decide which of the three print lines to run?"
+    },
+    {
+      "id": "cond-02",
+      "title": "Separate if statements",
+      "topic": "conditionals",
+      "difficulty": "core",
+      "instructions": "This program has two if statements, one after the other.",
+      "code": "x = 8\nif x > 5:\n    print(\"big\")\nif x > 7:\n    print(\"bigger\")\nelse:\n    print(\"small\")\n",
+      "expected_output": "big\nbigger",
+      "explanation": "The two if statements are independent. x > 5 is true, so \"big\" is printed. Then x > 7 is checked separately; it is also true, so \"bigger\" is printed and its else is skipped.",
+      "target_categories": [
+        "independent_ifs",
+        "comparison_boundary"
+      ],
+      "common_wrong_answers": [
+        {
+          "output": "big",
+          "category": "independent_ifs"
+        },
+        {
+          "output": "big bigger small",
+          "category": "independent_ifs"
+        },
+        {
+          "output": "big small",
+          "category": "comparison_boundary"
+        },
+        {
+          "output": "bigger",
+          "category": "independent_ifs"
+        }
+      ],
+      "probe_question": "After the first if statement has been handled, what does Python do next?"
+    },
+    {
+      "id": "cond-03",
+      "title": "On the boundary",
+      "topic": "conditionals",
+      "difficulty": "core",
+      "instructions": "This program compares a temperature against a threshold.",
+      "code": "temp = 20\nif temp > 20:\n    print(\"warm\")\nelif temp < 20:\n    print(\"cold\")\nelse:\n    print(\"mild\")\n",
+      "expected_output": "mild",
+      "explanation": "temp is exactly 20. 20 > 20 is False and 20 < 20 is False, because both comparisons are strict, so neither branch runs and the else prints \"mild\".",
+      "target_categories": [
+        "comparison_boundary",
+        "elif_chain"
+      ],
+      "common_wrong_answers": [
+        {
+          "output": "warm",
+          "category": "comparison_boundary"
+        },
+        {
+          "output": "cold",
+          "category": "comparison_boundary"
+        },
+        {
+          "output": "warm mild",
+          "category": "elif_chain"
+        }
+      ],
+      "probe_question": "What do you think temp > 20 and temp < 20 each evaluate to here?"
+    },
+    {
+      "id": "cond-04",
+      "title": "Mixing and with or",
+      "topic": "conditionals",
+      "difficulty": "stretch",
+      "instructions": "This program's if statement combines comparisons with and and or.",
+      "code": "age = 16\nmember = False\nif age >= 16 or member and age > 20:\n    print(\"entry\")\nelse:\n    print(\"no entry\")\n",
+      "expected_output": "entry",
+      "explanation": "and binds more tightly than or, so the condition means age >= 16 or (member and age > 20). age >= 16 is True, so the whole condition is True and \"entry\" is printed. Reading it strictly left to right, as (age >= 16 or member) and age > 20, would wrongly give False.",
+      "target_categories": [
+        "boolean_precedence",
+        "comparison_boundary"
+      ],
+      "common_wrong_answers": [
+        {
+          "output": "no entry",
+          "category": "boolean_precedence"
+        }
+      ],
+      "probe_question": "How did you group the parts of the condition when you evaluated it?"
+    },
+    {
+      "id": "mixed-01",
+      "title": "Loops meet conditions",
+      "topic": "loops",
+      "difficulty": "stretch",
+      "instructions": "This program combines a for loop with an if / elif chain.",
+      "code": "for n in range(1, 7):\n    if n % 3 == 0:\n        print(\"fizz\")\n    elif n % 2 == 0:\n        print(n)\n",
+      "expected_output": "2\nfizz\n4\nfizz",
+      "explanation": "n runs from 1 to 6. 1 and 5 match neither condition, so nothing is printed. 2 and 4 are even, so they are printed. 3 and 6 are multiples of 3, so \"fizz\" is printed; for 6 the elif is skipped because the first condition was already true.",
+      "target_categories": [
+        "elif_chain",
+        "range_bounds"
+      ],
+      "common_wrong_answers": [
+        {
+          "output": "2 fizz 4 fizz 6",
+          "category": "elif_chain"
+        },
+        {
+          "output": "2 fizz 4",
+          "category": "range_bounds"
+        },
+        {
+          "output": "2 fizz 4 fizz fizz",
+          "category": "range_bounds"
+        },
+        {
+          "output": "1 2 fizz 4 5 fizz",
+          "category": "elif_chain"
+        }
+      ],
+      "probe_question": "What happens, line by line, when n is 6?"
+    }
+  ]
+}

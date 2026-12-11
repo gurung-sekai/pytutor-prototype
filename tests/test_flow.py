@@ -1,0 +1,96 @@
+"""End-to-end API behaviour for the three diagnostic conditions."""
+
+from conftest import submit
+
+from pytutor.config import DEFAULT_C1_QUESTION
+
+
+def test_c0_skips_followup_and_completes_immediately(client):
+    r = submit(client, condition="C0")
+    assert r.status_code == 201
+    body = r.get_json()
+    assert body["stage"] == "complete"
+    assert "followup" not in body
+    assert body["result"]["is_correct"] is False
+    assert body["result"]["expected_output"] == "0\n1\n2"
+
+
+def test_c1_asks_the_fixed_question(client):
+    body = submit(client, condition="C1").get_json()
+    assert body["stage"] == "awaiting_followup"
+    assert body["followup"]["question"] == DEFAULT_C1_QUESTION
+    assert "result" not in body
+
+
+def test_c2_asks_a_targeted_question(client):
+    body = submit(client, predicted="0 1 2 3", condition="C2").get_json()
+    assert body["stage"] == "awaiting_followup"
+    # Offline backend targets the misconception the answer matches (range_bounds).
+    assert "range" in body["followup"]["question"]
+    assert body["followup"]["question"] != DEFAULT_C1_QUESTION
+
+
+def test_followup_response_completes_the_flow(client):
+    attempt_id = submit(client, condition="C2").get_json()["attempt_id"]
+    r = client.post(f"/api/attempts/{attempt_id}/followup", json={"response": "0, 1, 2 and 3"})
+    assert r.status_code == 200
+    result = r.get_json()["result"]
+    assert set(result) >= {"is_correct", "expected_output", "explanation", "feedback"}
+    assert result["key_idea"]  # a specific misconception was found
+
+
+def test_correct_answer_with_reasoning_is_diagnosed_as_correct(client):
+    r = submit(client, predicted="0\n1\n2", reasoning="range(3) gives 0, 1, 2 and each is printed", condition="C0")
+    result = r.get_json()["result"]
+    assert result["is_correct"] is True
+    assert result["key_idea"] is None
+
+
+def test_followup_cannot_be_answered_twice(client):
+    attempt_id = submit(client).get_json()["attempt_id"]
+    client.post(f"/api/attempts/{attempt_id}/followup", json={"response": "first"})
+    r = client.post(f"/api/attempts/{attempt_id}/followup", json={"response": "second"})
+    assert r.status_code == 409
+
+
+def test_c0_attempt_rejects_followup(client):
+    attempt_id = submit(client, condition="C0").get_json()["attempt_id"]
+    r = client.post(f"/api/attempts/{attempt_id}/followup", json={"response": "hello"})
+    assert r.status_code == 409
+
+
+def test_unknown_attempt_and_exercise(client):
+    assert client.post("/api/attempts/nope/followup", json={"response": "x"}).status_code == 404
+    assert submit(client, exercise_id="nope").status_code == 404
+    assert client.get("/api/exercises/nope").status_code == 404
+
+
+def test_answer_and_reasoning_are_both_required(client):
+    r = submit(client, reasoning="   ")
+    assert r.status_code == 422
+    assert "reasoning" in r.get_json()["error"]
+    assert submit(client, predicted="").status_code == 422
+
+
+def test_unexpected_fields_are_rejected(client):
+    r = client.post("/api/attempts", json={"exercise_id": "loops-01", "predicted_output": "1",
+                                           "reasoning": "r", "is_correct": True})
+    assert r.status_code == 422
+
+
+def test_condition_switch_can_be_disabled(make_client):
+    client = make_client(allow_condition_switch=False)
+    body = submit(client, condition="C0").get_json()
+    assert body["stage"] == "awaiting_followup"  # default C2 wins
+
+
+def test_config_reports_offline_mode(client):
+    cfg = client.get("/api/config").get_json()
+    assert cfg["tutor_mode"] == "offline"
+    assert cfg["default_condition"] == "C2"
+
+
+def test_index_page_renders_three_panels(client):
+    html = client.get("/").get_data(as_text=True)
+    for heading in ("Instructions", "Python exercise", "Interactive tutor"):
+        assert heading in html

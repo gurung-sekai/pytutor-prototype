@@ -1,0 +1,9 @@
+[project]
+name = "pytutor-v2"
+version = "2.0.0"
+description = "Output-prediction Python tutor with a diagnostic follow-up stage"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

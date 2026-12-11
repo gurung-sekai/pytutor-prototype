@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PyTutor · Exercise workspace</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+  <script type="module" src="{{ url_for('static', filename='js/app.js') }}"></script>
+</head>
+<body>
+  <a class="skip-link" href="#predicted-output">Skip to your answer</a>
+
+  <!-- ===================== Top bar ===================== -->
+  <header class="topbar">
+    <div class="topbar__left">
+      <button class="icon-btn" id="menu-button" type="button" aria-haspopup="dialog" aria-controls="exercise-menu" aria-label="Open exercise list">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <span class="brand"><span class="brand__mark" aria-hidden="true">&gt;_</span>PyTutor</span>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <span class="crumb" id="crumb-topic">Loading…</span>
+    </div>
+    <div class="topbar__right">
+      <label class="mode-switch" id="mode-switch" hidden>
+        <span>Tutor mode</span>
+        <select id="mode-select" aria-describedby="mode-help"></select>
+        <span id="mode-help" class="visually-hidden">Changes how the tutor follows up on your next submission.</span>
+      </label>
+      <span class="status-pill" id="tutor-status" title="Which tutor backend is answering">…</span>
+    </div>
+  </header>
+
+  <!-- ===================== Workspace ===================== -->
+  <main class="workspace" id="workspace">
+    <!-- Instructions -->
+    <section class="panel panel--instructions" aria-labelledby="instructions-heading">
+      <header class="panel__header"><h2 id="instructions-heading">Instructions</h2></header>
+      <div class="panel__body">
+        <p class="eyebrow"><span id="exercise-topic"></span><span class="dot" aria-hidden="true">·</span><span id="exercise-difficulty"></span></p>
+        <h1 class="exercise-title" id="exercise-title"></h1>
+        <p class="lead" id="exercise-instructions"></p>
+
+        <h3 class="subheading">Your task</h3>
+        <ol class="steps">
+          <li><strong>Predict the output.</strong> Read the program and write down exactly what it would print.</li>
+          <li><strong>Explain your reasoning.</strong> Describe how you worked it out, line by line.</li>
+          <li id="step-tutor"><strong>Talk it through.</strong> Answer one question from the tutor, then see the explanation.</li>
+        </ol>
+
+        <aside class="callout">
+          <p>You won't see whether you were right until the tutor has finished. That's deliberate: your reasoning matters more than the answer.</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Python exercise -->
+    <section class="panel panel--exercise" aria-labelledby="exercise-heading">
+      <header class="panel__header">
+        <h2 id="exercise-heading">Python exercise</h2>
+        <span class="file-tab"><span class="file-tab__dot" aria-hidden="true"></span>exercise.py</span>
+        <span class="badge">Read-only</span>
+      </header>
+      <div class="panel__body panel__body--flush">
+        <pre class="code" aria-label="Program code"><code id="code-view"></code></pre>
+
+        <form class="answer-form" id="answer-form" novalidate>
+          <label class="field">
+            <span class="field__label">Predicted output</span>
+            <span class="terminal">
+              <span class="terminal__prompt" aria-hidden="true">$ python exercise.py</span>
+              <textarea id="predicted-output" name="predicted_output" rows="4" maxlength="500"
+                        spellcheck="false" autocomplete="off" required
+                        placeholder="Type exactly what the program prints…"></textarea>
+            </span>
+          </label>
+          <label class="field">
+            <span class="field__label">Your reasoning</span>
+            <textarea id="reasoning" name="reasoning" rows="4" maxlength="1500" required
+                      placeholder="How did you work it out? Walk through what each line does."></textarea>
+          </label>
+          <p class="form-error" id="answer-error" role="alert" hidden></p>
+          <div class="form-actions">
+            <span class="kbd-hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> to submit</span>
+            <button type="submit" class="btn btn--primary" id="submit-button">Submit response</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Interactive tutor -->
+    <section class="panel panel--tutor" aria-labelledby="tutor-heading">
+      <header class="panel__header"><h2 id="tutor-heading">Interactive tutor</h2></header>
+      <div class="panel__body panel__body--thread">
+        <div class="thread" id="tutor-thread" aria-live="polite" aria-relevant="additions"></div>
+
+        <form class="followup-form" id="followup-form" hidden novalidate>
+          <label class="field">
+            <span class="field__label">Your response</span>
+            <textarea id="followup-response" name="response" rows="3" maxlength="1500" required
+                      placeholder="Answer in your own words…"></textarea>
+          </label>
+          <p class="form-error" id="followup-error" role="alert" hidden></p>
+          <div class="form-actions">
+            <span class="kbd-hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> to send</span>
+            <button type="submit" class="btn btn--primary" id="followup-button">Send response</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== Bottom bar ===================== -->
+  <footer class="bottombar">
+    <button class="btn btn--ghost" id="prev-button" type="button">← Back</button>
+    <div class="progress" aria-label="Progress">
+      <span class="progress__label" id="progress-label">0 of 0 complete</span>
+      <span class="progress__track"><span class="progress__fill" id="progress-fill"></span></span>
+    </div>
+    <button class="btn btn--secondary" id="next-button" type="button">Next →</button>
+  </footer>
+
+  <!-- ===================== Exercise menu ===================== -->
+  <div class="drawer" id="exercise-menu" role="dialog" aria-modal="true" aria-labelledby="menu-heading" hidden>
+    <div class="drawer__backdrop" data-close-menu></div>
+    <nav class="drawer__panel">
+      <header class="drawer__header">
+        <h2 id="menu-heading">Exercises</h2>
+        <button class="icon-btn" type="button" data-close-menu aria-label="Close exercise list">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+      <div id="menu-list" class="drawer__body"></div>
+    </nav>
+  </div>
+</body>
+</html>

@@ -1,0 +1,124 @@
+{
+  "general": [
+    {
+      "id": "correct_understanding",
+      "name": "Correct understanding",
+      "description": "The prediction is correct and the reasoning traces the program's behaviour accurately.",
+      "learner_tip": "Your prediction and your reasoning both match what the program does. Tracing each line in order, as you did, is exactly the habit that scales to longer programs."
+    },
+    {
+      "id": "fragile_understanding",
+      "name": "Fragile understanding",
+      "description": "The prediction is correct, but the reasoning is missing, vague, a guess, or contains a misconception that happened not to affect this output.",
+      "learner_tip": "Your prediction is right, but your explanation suggests the reasoning behind it is not fully secure yet. Try tracing the program line by line and writing down each variable's value as it changes."
+    },
+    {
+      "id": "careless_slip",
+      "name": "Careless slip",
+      "description": "The reasoning describes the program's behaviour correctly, but the written prediction contains a transcription or arithmetic slip.",
+      "learner_tip": "Your reasoning describes what the program does, but the output you wrote down does not quite match it. Double-check your final answer against your own trace."
+    },
+    {
+      "id": "unclassified_misconception",
+      "name": "Unclassified misconception",
+      "description": "The prediction is wrong and the evidence points to a misunderstanding, but it does not clearly match any listed misconception.",
+      "learner_tip": "Something in how the program runs did not match your mental model. Compare the explanation below with your reasoning, line by line, to find where they diverge."
+    },
+    {
+      "id": "uncertain",
+      "name": "Uncertain",
+      "description": "There is not enough evidence in the learner's answer, reasoning and follow-up response to support any diagnosis.",
+      "learner_tip": "I could not tell from your answer exactly how you were thinking about this one. Read the explanation below and see whether it matches how you approached it."
+    }
+  ],
+  "misconceptions": [
+    {
+      "id": "range_bounds",
+      "name": "range() bounds",
+      "topic": "loops",
+      "description": "Misjudges the values range() produces: believes the stop value is included, that range starts at 1 by default, or mishandles the step.",
+      "probe_question": "Which values do you think the range in this program produces, from first to last?",
+      "learner_tip": "range(start, stop, step) begins at start (0 if omitted) and stops before it reaches stop. The stop value itself is never produced."
+    },
+    {
+      "id": "loop_body_scope",
+      "name": "Loop body scope",
+      "topic": "loops",
+      "description": "Misreads indentation: treats a statement after the loop as running on every iteration, or a statement inside the loop as running once.",
+      "probe_question": "Which lines do you think run once, and which lines run on every pass through the loop?",
+      "learner_tip": "Indentation decides what belongs to the loop. Only the indented lines repeat; the first unindented line after the loop runs once, after the loop has finished."
+    },
+    {
+      "id": "update_order",
+      "name": "Statement order in loop body",
+      "topic": "loops",
+      "description": "Ignores the order of statements in the loop body, e.g. prints a variable's value from before it was updated on that iteration.",
+      "probe_question": "On the first pass through the loop, what is the value of the variable at the moment it is printed?",
+      "learner_tip": "Statements in a loop body run top to bottom on every pass. If a variable is updated before it is printed, the print shows the new value."
+    },
+    {
+      "id": "while_condition",
+      "name": "while condition timing",
+      "topic": "loops",
+      "description": "Misjudges when a while loop stops: believes the loop exits as soon as the condition becomes false mid-body, or runs one iteration too many or too few.",
+      "probe_question": "At what point in each pass does Python check the while condition, and what is the variable's value at that moment?",
+      "learner_tip": "A while loop only checks its condition at the top of each pass. The whole body runs once the check succeeds, even if the condition becomes false part-way through."
+    },
+    {
+      "id": "loop_variable_after_loop",
+      "name": "Loop variable after the loop",
+      "topic": "loops",
+      "description": "Believes the loop variable is undefined, reset, or one past the last value once a for loop finishes.",
+      "probe_question": "Once the loop has finished, what do you think the loop variable holds, and why?",
+      "learner_tip": "After a for loop ends, its variable keeps the last value it was given. It is not reset, and it does not move one step past the end."
+    },
+    {
+      "id": "nested_loop_count",
+      "name": "Nested loop iterations",
+      "topic": "loops",
+      "description": "Adds rather than multiplies the iteration counts of nested loops, or believes the inner loop runs only once.",
+      "probe_question": "How many times do you think the inner loop's body runs during one pass of the outer loop?",
+      "learner_tip": "The inner loop runs in full on every pass of the outer loop, so the inner body runs (outer passes x inner passes) times."
+    },
+    {
+      "id": "break_continue",
+      "name": "break vs continue",
+      "topic": "loops",
+      "description": "Confuses break (leave the loop entirely) with continue (skip to the next iteration), or believes either one affects only the current statement.",
+      "probe_question": "What do you think happens to the rest of the loop when Python reaches continue, and when it reaches break?",
+      "learner_tip": "continue skips the rest of the current pass and moves on to the next one; break leaves the loop completely, so no further passes happen."
+    },
+    {
+      "id": "elif_chain",
+      "name": "if/elif chain selection",
+      "topic": "conditionals",
+      "description": "Believes several branches of an if/elif/else chain can run, or that Python picks the 'best' or most specific matching branch rather than the first true one.",
+      "probe_question": "When Python reaches this if/elif chain, how does it decide which branch or branches to run?",
+      "learner_tip": "In an if/elif/else chain Python tests each condition from top to bottom and runs only the first branch whose condition is true. The rest are skipped, even if they would also be true."
+    },
+    {
+      "id": "independent_ifs",
+      "name": "Separate if statements",
+      "topic": "conditionals",
+      "description": "Treats consecutive independent if statements as one chain, or believes an else belongs to every preceding if rather than only the one directly above it.",
+      "probe_question": "Are the if statements in this program connected to each other, and how does that affect which lines run?",
+      "learner_tip": "Separate if statements are checked independently, so more than one can run. An else belongs only to the if directly above it."
+    },
+    {
+      "id": "comparison_boundary",
+      "name": "Comparison boundaries",
+      "topic": "conditionals",
+      "description": "Mishandles boundary values in comparisons, e.g. treats > as >= or < as <=.",
+      "probe_question": "For the value in this program, what does each comparison evaluate to, True or False?",
+      "learner_tip": "> and < are strict: 20 > 20 is False. Use >= or <= when the boundary value itself should count."
+    },
+    {
+      "id": "boolean_precedence",
+      "name": "Boolean operator precedence",
+      "topic": "conditionals",
+      "description": "Evaluates and/or strictly left to right, unaware that and binds more tightly than or.",
+      "probe_question": "In what order do you think Python evaluates the parts of this condition?",
+      "learner_tip": "and is evaluated before or, so a or b and c means a or (b and c). Add brackets when you want a different grouping, and to make intent obvious to readers."
+    }
+  ]
+}
